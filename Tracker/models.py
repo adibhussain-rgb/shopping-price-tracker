@@ -13,7 +13,7 @@ class Product(models.Model):
         return self.name
 class PriceRecord(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
-    price = models.DecimalField(max_digits=10, decimal_places=2)
+    price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     availability = models.BooleanField(default=True)
     collected_at = models.DateTimeField(auto_now_add=True)
 

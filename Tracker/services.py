@@ -34,7 +34,7 @@ def collect_price(product):
 
 
 def get_current_price(product):
-    latest_record = PriceRecord.objects.filter(product=product).order_by("-collected_at").first()
+    latest_record = PriceRecord.objects.filter(product=product,price__isnull=False).order_by("-collected_at").first()
     return latest_record.price if latest_record else None
 
 
@@ -49,7 +49,7 @@ def get_highest_price(product):
 
 
 def get_price_change(product):
-    records = PriceRecord.objects.filter(product=product).order_by("-collected_at")[:2]
+    records = PriceRecord.objects.filter(product=product,price__isnull=False).order_by("-collected_at")[:2]
     if len(records) < 2:
         return None
 

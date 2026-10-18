@@ -19,6 +19,7 @@ async function loadProductDetail() {
 }
 
 function drawChart(history) {
+    history = history.filter(record => record.price !== null);
     const labels = history.map(record => new Date(record.collected_at).toLocaleString());
     const prices = history.map(record => record.price);
 
