@@ -1,14 +1,16 @@
 from django.db.models import Min, Max
 from .models import Product, PriceRecord, CollectionLog
 from .scrapper.flipkart import FlipkartScraper
+from .scrapper.reliancedigital import RelianceDigitalScraper
 
 SCRAPER_REGISTRY = {
-    "Flipkart": FlipkartScraper,
+    "flipkart": FlipkartScraper,
+    "reliancedigital": RelianceDigitalScraper,
 }
 
 
 def collect_price(product):
-    scraper_class = SCRAPER_REGISTRY.get(product.store)
+    scraper_class = SCRAPER_REGISTRY.get(product.store.strip().lower().replace(" ", ""))
     if not scraper_class:
         raise ValueError(f"No scraper registered for store: {product.store}")
 
@@ -21,10 +23,7 @@ def collect_price(product):
             price=result["price"],
             availability=result["availability"],
         )
-        CollectionLog.objects.create(
-            product=product,
-            status="success",
-        )
+        CollectionLog.objects.create(product=product, status="success")
     except Exception as e:
         CollectionLog.objects.create(
             product=product,
@@ -34,7 +33,11 @@ def collect_price(product):
 
 
 def get_current_price(product):
-    latest_record = PriceRecord.objects.filter(product=product,price__isnull=False).order_by("-collected_at").first()
+    latest_record = (
+        PriceRecord.objects.filter(product=product, price__isnull=False)
+        .order_by("-collected_at")
+        .first()
+    )
     return latest_record.price if latest_record else None
 
 
@@ -49,7 +52,9 @@ def get_highest_price(product):
 
 
 def get_price_change(product):
-    records = PriceRecord.objects.filter(product=product,price__isnull=False).order_by("-collected_at")[:2]
+    records = PriceRecord.objects.filter(
+        product=product, price__isnull=False
+    ).order_by("-collected_at")[:2]
     if len(records) < 2:
         return None
 
