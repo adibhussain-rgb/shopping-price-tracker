@@ -1,20 +1,27 @@
-from django.shortcuts import render
+import secrets
+import threading
 
-# Create your views here.
+from django.conf import settings
+from django.core.management import call_command
+from django.db import connections
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, render
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 from rest_framework import generics
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+
 from .models import Product, PriceRecord
 from .serializers import ProductSerializer, PriceRecordSerializer
-from .services import get_current_price, get_lowest_price, get_highest_price, get_price_change, get_best_price_comparison
-from django.shortcuts import render
+from .services import (
+    get_best_price_comparison,
+    get_current_price,
+    get_highest_price,
+    get_lowest_price,
+    get_price_change,
+)
 
-def product_list_page(request):
-    return render(request, "Tracker/index.html")
-
-
-def product_detail_page(request, pk):
-    return render(request, "Tracker/detail.html", {"product_id": pk})
 
 class ProductListCreateView(generics.ListCreateAPIView):
     queryset = Product.objects.all()
@@ -28,7 +35,7 @@ class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 @api_view(["GET"])
 def product_history(request, pk):
-    product = Product.objects.get(pk=pk)
+    product = get_object_or_404(Product, pk=pk)
     records = PriceRecord.objects.filter(product=product).order_by("collected_at")
     serializer = PriceRecordSerializer(records, many=True)
 
@@ -43,6 +50,33 @@ def product_history(request, pk):
 
 @api_view(["GET"])
 def product_comparison(request, pk):
-    product = Product.objects.get(pk=pk)
+    product = get_object_or_404(Product, pk=pk)
     comparison = get_best_price_comparison(product.name)
     return Response({"comparison": comparison})
+
+
+def product_list_page(request):
+    return render(request, "Tracker/index.html")
+
+
+def product_detail_page(request, pk):
+    return render(request, "Tracker/detail.html", {"product_id": pk})
+
+
+def _run_collection():
+    try:
+        call_command("collect_prices")
+    finally:
+        connections.close_all()
+
+
+@csrf_exempt
+@require_POST
+def trigger_collection(request):
+    token = settings.COLLECTION_TOKEN
+    supplied = request.headers.get("Authorization", "").removeprefix("Bearer ")
+    if not token or not secrets.compare_digest(supplied, token):
+        return JsonResponse({"error": "forbidden"}, status=403)
+
+    threading.Thread(target=_run_collection, daemon=True).start()
+    return JsonResponse({"status": "started"}, status=202)

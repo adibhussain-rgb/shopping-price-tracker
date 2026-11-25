@@ -1,3 +1,7 @@
+function rupees(value) {
+    return value === null || value === undefined ? "Not available" : "₹" + value;
+}
+
 async function loadProductDetail() {
     const productResponse = await fetch(`/api/products/${PRODUCT_ID}/`);
     const product = await productResponse.json();
@@ -6,10 +10,13 @@ async function loadProductDetail() {
     const historyResponse = await fetch(`/api/products/${PRODUCT_ID}/history/`);
     const data = await historyResponse.json();
 
-    document.getElementById("current-price").textContent = data.current_price;
-    document.getElementById("lowest-price").textContent = data.lowest_price;
-    document.getElementById("highest-price").textContent = data.highest_price;
-    document.getElementById("price-change").textContent = data.price_change;
+    document.getElementById("current-price").textContent = rupees(data.current_price);
+    document.getElementById("lowest-price").textContent = rupees(data.lowest_price);
+    document.getElementById("highest-price").textContent = rupees(data.highest_price);
+
+    const change = data.price_change;
+    document.getElementById("price-change").textContent =
+        change === null ? "Not enough data yet" : (change > 0 ? "+" : "") + "₹" + change;
 
     drawChart(data.history);
 
@@ -42,14 +49,21 @@ function renderComparison(comparison) {
     const tbody = document.getElementById("comparison-body");
     tbody.innerHTML = "";
 
-    const lowestPrice = Math.min(...comparison.map(c => c.price));
+    if (comparison.length === 0) {
+        tbody.innerHTML = "<tr><td colspan='3'>No prices collected yet</td></tr>";
+        return;
+    }
+
+    const lowest = Math.min(...comparison.map(c => c.price));
 
     comparison.forEach(entry => {
+        const isBest = entry.price === lowest;
+        const difference = Math.round((entry.price - lowest) * 100) / 100;
         const row = document.createElement("tr");
-        const isBest = entry.price === lowestPrice;
         row.innerHTML = `
             <td>${entry.store}</td>
-            <td>${entry.price} ${isBest ? "← Best Price" : ""}</td>
+            <td>₹${entry.price} ${isBest ? "← Best Price" : ""}</td>
+            <td>${isBest ? "-" : "+₹" + difference + " more"}</td>
         `;
         tbody.appendChild(row);
     });
