@@ -63,13 +63,15 @@ def get_price_change(product):
 
 
 def get_best_price_comparison(product_name):
-    matching_products = Product.objects.filter(name=product_name, is_active=True)
+    matching_products = Product.objects.filter(
+        name__iexact=product_name.strip(), is_active=True
+    )
 
     comparison = []
     for product in matching_products:
         current = get_current_price(product)
         if current is not None:
-            comparison.append({"store": product.store, "price": current})
+            comparison.append({"store": product.store.strip().title(), "price": current})
 
     comparison.sort(key=lambda x: x["price"])
     return comparison

@@ -1,3 +1,4 @@
+import logging
 import secrets
 import threading
 
@@ -15,6 +16,7 @@ from rest_framework.response import Response
 from .models import Product, PriceRecord
 from .serializers import ProductSerializer, PriceRecordSerializer
 from .services import (
+    collect_price,
     get_best_price_comparison,
     get_current_price,
     get_highest_price,
@@ -22,10 +24,19 @@ from .services import (
     get_price_change,
 )
 
+logger = logging.getLogger(__name__)
+
 
 class ProductListCreateView(generics.ListCreateAPIView):
     queryset = Product.objects.all()
     serializer_class = ProductSerializer
+
+    def perform_create(self, serializer):
+        product = serializer.save()
+        try:
+            collect_price(product)
+        except Exception:
+            logger.exception("First price collection failed for %s", product.name)
 
 
 class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
