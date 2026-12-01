@@ -22,3 +22,8 @@ class TriggerCollectionTests(TestCase):
         response = self.client.post("/internal/collect/", HTTP_AUTHORIZATION="Bearer secret")
         self.assertEqual(response.status_code, 202)
         mock_thread.return_value.start.assert_called_once()
+class HealthTests(TestCase):
+    def test_healthz_returns_ok(self):
+        response = self.client.get("/healthz/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b"ok")

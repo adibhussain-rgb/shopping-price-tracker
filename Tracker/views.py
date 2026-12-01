@@ -5,7 +5,7 @@ import threading
 from django.conf import settings
 from django.core.management import call_command
 from django.db import connections
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -72,7 +72,8 @@ def product_list_page(request):
 
 def product_detail_page(request, pk):
     return render(request, "Tracker/detail.html", {"product_id": pk})
-
+def healthz(request):
+    return HttpResponse("ok", content_type="text/plain")
 
 def _run_collection():
     try:
